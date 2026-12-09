@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XAUUSD Setupy</title>
+<meta name="description" content="Setupy intraday XAUUSD z M5, M15 i H1: wejście, SL, TP i prawdopodobieństwo z testów na żywo.">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0e0b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="XAU Setupy">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* VOICE: spokojny terminal tradera – liczby pierwsze, zero ozdobników.
+   IDEA: kwit zlecenia / bilet transakcyjny: każda karta to gotowe zlecenie do przepisania.
+   PICTURE: karta setupu z ceną wejścia, SL, TP i paskiem prawdopodobieństwa; pod nią wykres świec.
+   COLOUR and TYPE: tło kości słoniowej / nocą grafit, złoto jako akcent, zieleń kupna, czerwień sprzedaży; czcionka systemowa iOS, cyfry tabelaryczne.
+   LAYOUT: jedna kolumna, przyklejony nagłówek z ceną, dolny pasek zakładek jak w aplikacjach iOS. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f3ec,#0f0e0b);--card:light-dark(#ffffff,#1b1915);--ink:light-dark(#1b1813,#f1ece1);
+  --mute:light-dark(#6f685b,#a49c8c);--line:light-dark(#e4ddcf,#2e2a23);--gold:light-dark(#a87c12,#e2b544);
+  --buy:light-dark(#0b8a4f,#3cc985);--sell:light-dark(#c4322a,#f0675d);--buybg:light-dark(#e3f4ea,#12291d);
+  --sellbg:light-dark(#fbe6e3,#2e1614);--warn:light-dark(#fff3d6,#2f2610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.hrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sym{font-weight:700;font-size:17px}.sym small{color:var(--mute);font-weight:500;margin-left:6px;font-size:13px}
+.px{font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}.dot.ok{background:var(--buy)}.dot.err{background:var(--sell)}
+.dot.busy{background:var(--gold);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+main{max-width:640px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) 0}
+[hidden]{display:none!important}
+h2{font-size:20px;margin:22px 2px 10px;line-height:1.2}
+.bias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.chip b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.chip span{font-weight:650;font-size:15px}.up{color:var(--buy)}.down{color:var(--sell)}.flat{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.setup.buy{border-color:color-mix(in srgb,var(--buy) 45%,var(--line))}.setup.sell{border-color:color-mix(in srgb,var(--sell) 45%,var(--line))}
+.stop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.side{font-weight:800;font-size:15px;padding:4px 10px;border-radius:999px}
+.buy .side{background:var(--buybg);color:var(--buy)}.sell .side{background:var(--sellbg);color:var(--sell)}
+.sname{font-weight:650;margin:10px 0 12px;font-size:17px}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lv button{all:unset;cursor:pointer;background:var(--bg);border-radius:14px;padding:10px;min-height:44px}
+.lv button:focus-visible{outline:2px solid var(--gold)}
+.lv small{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.lv strong{font-size:19px}.lv .sl strong{color:var(--sell)}.lv .tp strong{color:var(--buy)}
+.prob{margin-top:14px}.prob .row{display:flex;justify-content:space-between;align-items:baseline}
+.prob .big{font-size:28px;font-weight:750;color:var(--gold)}
+.bar{position:relative;height:10px;border-radius:6px;background:var(--bg);margin:8px 0 4px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--gold) 35%,transparent)}
+.bar em{position:absolute;top:0;bottom:0;width:3px;background:var(--gold)}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px;color:var(--mute);margin-top:10px}
+.meta b{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+.warn{background:var(--warn);border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.empty{text-align:center;color:var(--mute);padding:22px 12px}
+.empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{all:unset;flex:1;text-align:center;padding:8px 6px;border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;min-height:28px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#fff}
+.fig{position:relative;height:300px;margin-top:10px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.list .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}.it .t{font-weight:600}.it .s{font-size:13px;color:var(--mute)}
+.it .r{text-align:right}.it .s.num,.it .s{white-space:normal}.it .r .s{white-space:nowrap}.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--bg);color:var(--mute)}
+.badge.q{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpis div{background:var(--bg);border-radius:14px;padding:10px 12px}.kpis small{display:block;color:var(--mute);font-size:12px}
+.kpis strong{font-size:20px}
+label.f{display:block;margin:12px 0}label.f span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;font-weight:600}
+input,select{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
+  background:var(--gold);color:#fff;font-weight:650;cursor:pointer;text-align:center}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.danger{background:var(--card);color:var(--sell);border:1px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.sw input{width:auto;min-height:0;accent-color:var(--gold);transform:scale(1.3)}
+a{color:var(--gold)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);
+  background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);padding:6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+nav button{all:unset;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute);padding:4px 0;min-height:44px;cursor:pointer}
+nav button svg{width:24px;height:24px}nav button[aria-current=page]{color:var(--gold)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-140%);z-index:9;
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;transition:transform .25s;max-width:90vw}
+#toast.on{transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}.modal .card{width:min(560px,100%);margin:0 10px calc(10px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><div class="sym">XAU/USD<small id="src">demo</small></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stat">Uruchamianie…</span></div></div>
+  <div class="hrow"><div class="px num" id="price">—</div><div class="note num" id="bar"></div></div>
+</header>
+
+<main>
+<section id="t-setups">
+  <div id="banner"></div>
+  <div class="bias" id="bias"></div>
+  <h2>Aktywne setupy</h2>
+  <div id="setups"><div class="card empty"><strong>Ładowanie danych…</strong>Pierwsze pobranie historii trwa kilka sekund.</div></div>
+  <h2>Wykres</h2>
+  <div class="seg" id="tfseg" role="group" aria-label="Interwał wykresu">
+    <button data-tf="M5" aria-pressed="true">M5</button><button data-tf="M15" aria-pressed="false">M15</button><button data-tf="H1" aria-pressed="false">H1</button></div>
+  <div class="card" style="margin-top:10px;padding:8px"><div class="fig"><canvas id="chart" aria-label="Wykres świecowy XAUUSD"></canvas></div>
+    <div class="note" style="padding:4px 6px">Linie: <span style="color:#3d8fd6">EMA20</span>, <span style="color:#e08214">EMA50</span>; przerywane – wejście, SL i TP aktywnych setupów.</div></div>
+  <h2>Obserwowane konfiguracje</h2>
+  <div class="card list" id="watch"></div>
+</section>
+
+<section id="t-rank" hidden>
+  <h2>Ranking konfiguracji</h2>
+  <p class="note" id="rankinfo"></p>
+  <div class="btns" style="margin-bottom:12px"><button class="btn" id="reopt">Przelicz teraz</button></div>
+  <div class="card list" id="rank"></div>
+</section>
+
+<section id="t-journal" hidden>
+  <h2>Forward test</h2>
+  <p class="note">Każdy wydany setup jest zapisywany i rozliczany na kolejnych świecach. Porównaj trafność TP ze średnim prognozowanym prawdopodobieństwem – jeśli są blisko, model jest dobrze skalibrowany.</p>
+  <div class="card"><div class="kpis" id="kpis"></div><div class="fig" style="height:150px"><canvas id="eq" aria-label="Skumulowany wynik w R"></canvas></div></div>
+  <div class="card list" id="journal"></div>
+</section>
+
+<section id="t-set" hidden>
+  <h2>Ustawienia</h2>
+  <div class="card">
+    <label class="f"><span>Źródło notowań</span>
+      <select id="source"><option value="twelvedata">Twelve Data – XAU/USD spot (darmowy klucz)</option>
+        <option value="paxg">PAXG/USDT – bez klucza (przybliżenie ceny złota)</option>
+        <option value="demo">Demo – dane syntetyczne</option></select></label>
+    <label class="f" id="keyrow"><span>Klucz API Twelve Data</span><input id="apikey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="wklej klucz">
+      <span class="note" style="margin-top:6px;font-weight:400">Darmowy klucz: <a href="https://twelvedata.com/register" target="_blank" rel="noopener">twelvedata.com/register</a>. Klucz zostaje tylko w tym telefonie.</span></label>
+    <div class="grid2">
+      <label class="f"><span>Kapitał [USD]</span><input id="balance" type="number" inputmode="decimal" step="100"></label>
+      <label class="f"><span>Ryzyko na transakcję [%]</span><input id="riskPct" type="number" inputmode="decimal" step="0.25"></label>
+      <label class="f"><span>Spread [USD/oz]</span><input id="spread" type="number" inputmode="decimal" step="0.05"></label>
+      <label class="f"><span>Historia do testów [dni]</span><input id="days" type="number" inputmode="numeric" step="5" min="15" max="90"></label>
+      <label class="f"><span>Re-optymalizacja co [min]</span><input id="reopt" type="number" inputmode="numeric" step="15" min="15"></label>
+      <label class="f"><span>Lot = uncji</span><input id="contractSize" type="number" inputmode="numeric"></label>
+    </div>
+    <div class="sw"><span>Nie wygaszaj ekranu</span><input type="checkbox" id="wake"></div>
+    <div class="sw"><span>Dźwięk przy nowym setupie</span><input type="checkbox" id="sound"></div>
+    <div class="btns"><button class="btn" id="save">Zapisz i przelicz</button><button class="btn ghost" id="notif">Włącz powiadomienia</button></div>
+  </div>
+  <div class="card">
+    <strong>Instalacja na iPhonie</strong>
+    <p class="note">W Safari stuknij <b>Udostępnij</b> → <b>Do ekranu początkowego</b>. Aplikacja otworzy się wtedy na pełnym ekranie jak zwykła aplikacja. iOS usypia aplikacje w tle, więc setupy są liczone, gdy aplikacja jest otwarta; po powrocie dane od razu się uzupełniają.</p>
+  </div>
+  <div class="card">
+    <strong>Jak liczone jest prawdopodobieństwo</strong>
+    <p class="note">256 konfiguracji (4 setupy × 2 kierunki × SL 1–3×ATR × R:R 1–3 × sesja) testowanych na historii: parametry wybierane na pierwszych 70%, sprawdzane na ostatnich 30%. Szansa TP to rozkład Beta: historia waży najwyżej 20 transakcji, a świeże wyniki out-of-sample i z forward-testu ważą najwięcej. Backtest liczy spread, a gdy SL i TP padną w tej samej świecy – liczy SL.</p>
+    <p class="note">Narzędzie analityczne, nie porada inwestycyjna. Wyniki przeszłe nie gwarantują przyszłych.</p>
+    <div class="btns"><button class="btn danger" id="wipe">Wyczyść dziennik i dane</button></div>
+  </div>
+</section>
+</main>
+
+<nav aria-label="Zakładki">
+  <button data-tab="setups" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4v16M18 4v16"/><rect x="3.5" y="8" width="5" height="7" rx="1"/><rect x="15.5" y="6" width="5" height="9" rx="1"/><path d="M12 3v18"/><rect x="9.5" y="10" width="5" height="6" rx="1"/></svg>Setupy</button>
+  <button data-tab="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ranking</button>
+  <button data-tab="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Dziennik</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ustawienia</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="confirm" hidden><div class="card"><strong>Wyczyścić dziennik i zapisane notowania?</strong>
+  <p class="note">Wyniki forward-testu zostaną usunięte, a historia pobrana od nowa.</p>
+  <div class="btns"><button class="btn danger" id="wipeYes">Wyczyść</button><button class="btn ghost" id="wipeNo">Anuluj</button></div></div></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
