@@ -240,7 +240,7 @@
 
   function lotSize(s, riskPerOz) {
     const riskUsd = (s.balance * s.riskPct) / 100;
-    const lots = Math.floor((riskUsd / (riskPerOz * s.contractSize)) * 100) / 100;
+    const lots = Math.floor((riskUsd / (riskPerOz * s.contractSize)) * 1000 + 1e-9) / 1000; // krok 0.001 lota
     return [lots, lots * riskPerOz * s.contractSize];
   }
 

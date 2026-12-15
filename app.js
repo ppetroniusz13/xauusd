@@ -173,7 +173,7 @@ async function alertSetup(x) {
     if ("Notification" in window && Notification.permission === "granted") {
       const reg = await navigator.serviceWorker?.getRegistration();
       const body = `${x.name}\nWejście ${x.entry} · SL ${x.sl} · TP ${x.tp} · P(TP) ${pct(x.prob)}`;
-      if (reg) reg.showNotification(`XAUUSD ${DIR[x.dir]}`, { body, tag: x.key, icon: "icons/icon-192.png" });
+      if (reg) reg.showNotification(`XAUUSD ${DIR[x.dir]}`, { body, tag: x.key, icon: "icon-192.png" });
       else new Notification(`XAUUSD ${DIR[x.dir]}`, { body });
     }
   } catch {}
@@ -218,7 +218,7 @@ function renderSetups() {
       <div class="note">90% przedział ${pct(x.probLo)}–${pct(x.probHi)} · pionowa kreska = próg rentowności ${pct(x.breakeven)}</div></div>
     <div class="meta">
       <span>R:R <b class="num">1:${x.rr}</b></span><span>Oczekiwane <b class="num">${sgn(x.expPost)}R</b></span>
-      <span>Wielkość <b class="num">${fx(x.lots)} lot</b></span><span>Ryzyko <b class="num">${fx(x.riskUsd, 0)} USD</b></span>
+      <span>Wielkość <b class="num">${fx(x.lots, 3)} lot</b></span><span>Ryzyko <b class="num">${fx(x.riskUsd, 0)} USD</b></span>
       <span>SL <b class="num">${fx(Math.abs(x.entry - x.sl))} USD</b> (${x.slAtr}×ATR)</span><span>Sesja <b>${SESS[x.session]}</b></span>
       <span>Transakcje <b class="num">${x.nIS}/${x.nOOS}/${x.nLive}</b></span><span>Sygnał <b class="num">${tm(x.signalTime)}</b></span>
     </div>
